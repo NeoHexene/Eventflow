@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     # Normal = 1m, 2m, 4m, 10m, 30m, 1h, 2h, ...
     retry_schedule_mode: str = "normal"
 
+    delivery_statuses = ("pending", "in_progress", "retrying", "succeeded", "dead_letter")
+
 
 @lru_cache
 def get_settings() -> Settings:
