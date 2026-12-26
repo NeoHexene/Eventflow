@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     retry_schedule_mode: str = "normal"
 
     delivery_statuses = ("pending", "in_progress", "retrying", "succeeded", "dead_letter")
+    default_max_attempts: int = 8
+    http_timeout_seconds: float = 10.0
+    
 
 
 @lru_cache
