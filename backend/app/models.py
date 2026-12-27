@@ -9,6 +9,8 @@ from sqlalchemy import (
     Integer,
     Text,
     UniqueConstraint,
+    CheckConstraint,
+    column,
     func,
     text
 )
@@ -19,6 +21,7 @@ from app.config import get_settings
 
 settings = get_settings()
 
+delivery_statuses = ("pending", "in_progress", "retrying", "succeeded", "dead_letter")
 
 class Base(DeclarativeBase):
     pass
@@ -30,7 +33,7 @@ class Endpoint(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     url: Mapped[str] = mapped_column(Text, nullable=False)
     secret: Mapped[str] = mapped_column(Text, nullable=False)
-    event_types: Mapped[str] = mapped_column(ARRAY(Text), nullable=False)
+    event_types: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
@@ -52,13 +55,14 @@ class Delivery(Base):
     endpoint_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("endpoints.id"), nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False)
     attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-    max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(settings.default_max_attempts))
+    max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=settings.default_max_attempts)
     next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
     __table_args__ = (
+        CheckConstraint(column("status").in_(delivery_statuses), name="ck_deliveries_status"),
         UniqueConstraint("event_id", "endpoint_id", name="uq_deliveries_event_endpoint"),
         Index("idx_deliveries_retrying_due", "next_attempt_at", postgresql_where=text("status = 'retrying'")),
         Index("idx_deliveries_pending_stuck", "updated_at", postgresql_where=text("status = 'pending'")),
@@ -78,5 +82,5 @@ class DeliveryAttempt(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
     __table_args__ = (
-        Index("idx_attempts_delivery_created", "delivery_id", "created_at")
+        Index("idx_attempts_delivery_created", "delivery_id", "created_at"),
     )
