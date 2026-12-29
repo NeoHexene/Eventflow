@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     # Fast = 1s, 2s, 4s, 8s, ...
     # Normal = 1m, 2m, 4m, 10m, 30m, 1h, 2h, ...
     retry_schedule_mode: str = "normal"
+    queue_key: str = "eventflow:deliveries"
 
     default_max_attempts: int = 8
     http_timeout_seconds: float = 10.0
