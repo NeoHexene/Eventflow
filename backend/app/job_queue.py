@@ -60,3 +60,10 @@ class RedisQueue:
 
 
 _queue: RedisQueue | None = None
+
+
+def get_queue() -> RedisQueue:
+    global _queue
+    if _queue is None:
+        _queue = RedisQueue()
+    return _queue
