@@ -50,5 +50,3 @@ def create_event(body: EventCreate, session: Session = Depends(get_session), que
         log.exception("Could not enqueue deliveries; scheduler will recover them")
 
     return EventAccepted(event_id=event.id, delivery_ids=delivery_ids)
-
-
